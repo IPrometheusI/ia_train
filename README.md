@@ -36,9 +36,14 @@ ia_train/
 │── capture_data.py   # Captura imágenes y landmarks etiquetados desde la cámara
 │── train_model.py    # Entrena un clasificador de expresiones
 │── live_demo.py      # Ejecuta la demo en vivo
+│── utils/
+│   └── face_features.py  # Utilidad compartida para vectorizar landmarks
 │── features.npy      # (Se genera) Datos de landmarks faciales
 │── labels.npy        # (Se genera) Etiquetas de emociones
 │── model.joblib      # (Se genera) Modelo entrenado
+│── report.txt        # (Se genera) Reporte de clasificación
+│── confusion_matrix.csv  # (Se genera) Matriz de confusión
+│── metadata.json     # (Se genera) Metadatos de la sesión de captura
 │── README.md         # Manual y documentación
 ```
 
@@ -49,6 +54,11 @@ ia_train/
 Ejecuta:
 ```bash
 python capture_data.py
+# Opcional: parámetros
+# --device 0            # Cámara
+# --sample-ms 100       # Intervalo de muestreo (ms)
+# --out-prefix sesion1  # Prefijo de archivos generados
+# --labels "1=neutral,2=happy,3=surprise,4=angry"  # Mapa de teclas
 ```
 
 ### Instrucciones
@@ -62,8 +72,8 @@ python capture_data.py
 - Presiona `q` para salir y guardar los datos.
 
 📌 Archivos generados:
-- `features.npy`: landmarks de rostros
-- `labels.npy`: etiquetas asociadas
+- `features.npy`/`labels.npy` (o con prefijo `sesion1_...`)
+- `metadata.json`: mapa de etiquetas, conteo por clase, rutas
 
 ---
 
@@ -72,6 +82,10 @@ python capture_data.py
 Ejecuta:
 ```bash
 python train_model.py
+# Opcional: parámetros
+# --features features.npy --labels labels.npy
+# --model-out model.joblib --test-size 0.25 --seed 42
+# --class-weight balanced|none --grid  # búsqueda pequeña de C,gamma
 ```
 
 ### ¿Qué hace?
@@ -81,7 +95,10 @@ python train_model.py
 - Muestra:
   - Matriz de confusión
   - Reporte de clasificación (precisión, recall, F1)
-- Guarda el modelo en `model.joblib`
+- `class_weight='balanced'` por defecto para manejar desbalance.
+- Guarda el modelo en `model.joblib` y además:
+  - `report.txt` (reporte de clasificación)
+  - `confusion_matrix.csv` (matriz de confusión)
 
 📌 Archivo generado:
 - `model.joblib`
@@ -93,13 +110,16 @@ python train_model.py
 Ejecuta:
 ```bash
 python live_demo.py
+# Opcional: parámetros
+# --model model.joblib --device 0 --smooth 7
 ```
 
 ### ¿Qué hace?
 - Carga el modelo entrenado (`model.joblib`)
 - Usa la webcam en tiempo real
 - Predice la expresión facial en cada frame
-- Muestra la etiqueta en pantalla con suavizado temporal para evitar saltos
+- Muestra etiqueta y (si disponible) probabilidad top‑1
+- Suavizado por voto mayoritario configurable con `--smooth`
 
 📌 Salida:
 - Ventana con video + texto de la emoción detectada
@@ -134,3 +154,22 @@ Proyecto educativo para aprender conceptos básicos de:
 - **Procesamiento en tiempo real** con [OpenCV](https://opencv.org)
 
 ---
+
+## 🧹 Notas de desarrollo
+
+- Formato y lint opcional:
+  - `pip install black ruff pytest`
+  - `black . && ruff check .`
+  - Pruebas: `pytest -q` (si se agregan tests en `tests/`)
+- Evita commitear artefactos generados (`*.npy`, `*.joblib`, reportes). Ya están en `.gitignore`.
+
+### 🛠️ Atajos con Makefile
+
+Si tienes `make` disponible, puedes usar los siguientes atajos:
+
+- `make format` — Formatea con Black
+- `make lint` — Lint con Ruff
+- `make check` — Formato + Lint + Tests
+- `make capture OUT_PREFIX=sesion1 SAMPLE_MS=80` — Captura con parámetros
+- `make train EXTRA=--grid` — Entrena (ejecuta GridSearch si añades `EXTRA=--grid`)
+- `make demo SMOOTH=9` — Demo con ventana de suavizado personalizada

@@ -1,0 +1,13 @@
+# OS / Python cache
+__pycache__/
+*.pyc
+.DS_Store
+
+# Generated artifacts
+features.npy
+labels.npy
+model.joblib
+report.txt
+confusion_matrix.csv
+metadata.json
+
