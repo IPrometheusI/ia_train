@@ -34,11 +34,19 @@ def main():
         "--device", type=int, default=0, help="Índice de cámara (default: 0)"
     )
     p.add_argument(
+        "--backend",
+        choices=["any", "v4l2"],
+        default="any",
+        help="Backend de captura (en Raspberry Pi usar 'v4l2')",
+    )
+    p.add_argument(
         "--sample-ms",
         type=int,
         default=100,
         help="Intervalo de muestreo en ms (default: 100)",
     )
+    p.add_argument("--width", type=int, default=0, help="Ancho de captura (0=auto)")
+    p.add_argument("--height", type=int, default=0, help="Alto de captura (0=auto)")
     p.add_argument(
         "--labels",
         type=str,
@@ -58,13 +66,21 @@ def main():
         print("Error: mapa de etiquetas vacío.")
         return
 
-    cap = cv2.VideoCapture(args.device)
+    # Selección de backend (útil en Raspberry Pi con V4L2)
+    if args.backend == "v4l2":
+        cap = cv2.VideoCapture(args.device, cv2.CAP_V4L2)
+    else:
+        cap = cv2.VideoCapture(args.device, cv2.CAP_ANY)
     if not cap.isOpened():
         print(f"Error: no se pudo abrir la cámara {args.device}.")
         return
-
-    cap.set(cv2.CAP_PROP_FRAME_WIDTH, 960)
-    cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 720)
+    # Resolución: por defecto menor para rendimiento en dispositivos ARM
+    if args.width > 0 and args.height > 0:
+        cap.set(cv2.CAP_PROP_FRAME_WIDTH, args.width)
+        cap.set(cv2.CAP_PROP_FRAME_HEIGHT, args.height)
+    else:
+        cap.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
+        cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
 
     X, y = [], []
     current_label = None

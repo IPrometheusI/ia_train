@@ -6,7 +6,7 @@ Este proyecto implementa un flujo completo para **capturar datos de cámara** co
 
 ## ⚙️ Requisitos de instalación
 
-### 1. Instalar Miniforge (Python para Apple Silicon)
+### 1A. macOS (Apple Silicon)
 ```bash
 brew install --cask miniforge
 ```
@@ -26,6 +26,24 @@ conda activate expface
 ```bash
 pip install opencv-python mediapipe numpy scikit-learn matplotlib joblib
 ```
+
+---
+
+### 1B. Raspberry Pi 5 (Raspberry Pi OS 64‑bit)
+- Recomendado: entorno virtual estándar de Python
+```bash
+sudo apt update
+sudo apt install -y python3-venv python3-pip v4l-utils
+python3 -m venv .venv
+source .venv/bin/activate
+pip install --upgrade pip
+
+# Dependencias (sin mediapipe)
+pip install opencv-python numpy scikit-learn joblib matplotlib
+```
+- Habilita la cámara: `sudo raspi-config` → Interface Options → Camera → Enable
+- Comprueba el dispositivo: `v4l2-ctl --list-devices` y que `/dev/video0` exista
+- Si tu OpenCV de pip falla con la cámara, instala soporte del sistema: `sudo apt install -y libopencv-dev python3-opencv` y usa ese Python del sistema o un virtualenv compatible.
 
 ---
 
@@ -57,6 +75,8 @@ Ejecuta:
 python capture_data.py
 # Opcional: parámetros
 # --device 0            # Cámara
+# --backend v4l2        # En Raspberry Pi
+# --width 640 --height 480  # Resolución sugerida en Pi
 # --sample-ms 100       # Intervalo de muestreo (ms)
 # --out-prefix sesion1  # Prefijo de archivos generados
 # --labels "1=hay_drone,2=no_drone"  # Mapa de teclas
@@ -111,6 +131,7 @@ Ejecuta:
 python live_demo.py
 # Opcional: parámetros
 # --model model.joblib --device 0 --smooth 7
+# --backend v4l2 --width 640 --height 480   # Recomendado en Raspberry Pi
 ```
 
 ### ¿Qué hace?
