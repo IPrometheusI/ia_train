@@ -1,6 +1,6 @@
-# 🤖 Proyecto de Reconocimiento de Expresiones Faciales (Local en Mac)
+# 🚁 Proyecto de Detección de Dron (Local en Mac)
 
-Este proyecto implementa un flujo completo para **capturar datos faciales con la cámara**, entrenar un modelo de **clasificación de emociones** y ejecutar una **demo en vivo** en tu MacBook Air M4, todo de forma **local y gratuita**.
+Este proyecto implementa un flujo completo para **capturar datos de cámara** con 3 estados (hay dron / no hay dron / pausa), entrenar un modelo clásico con **scikit-learn (joblib)** y ejecutar una **demo en vivo** que muestra un **recuadro verde** sobre el dron y las **coordenadas de cámara**.
 
 ---
 
@@ -33,12 +33,13 @@ pip install opencv-python mediapipe numpy scikit-learn matplotlib joblib
 
 ```
 ia_train/
-│── capture_data.py   # Captura imágenes y landmarks etiquetados desde la cámara
-│── train_model.py    # Entrena un clasificador de expresiones
-│── live_demo.py      # Ejecuta la demo en vivo
+│── capture_data.py   # Captura frames etiquetados (hay_drone/no_drone)
+│── train_model.py    # Entrena un clasificador SVM (joblib)
+│── live_demo.py      # Demo en vivo con recuadro y coordenadas
 │── utils/
-│   └── face_features.py  # Utilidad compartida para vectorizar landmarks
-│── features.npy      # (Se genera) Datos de landmarks faciales
+│   ├── frame_features.py  # Vectorización de frames (grayscale reescalado)
+│   └── face_features.py   # (Legado) utilidades de landmarks
+│── features.npy      # (Se genera) Datos de features
 │── labels.npy        # (Se genera) Etiquetas de emociones
 │── model.joblib      # (Se genera) Modelo entrenado
 │── report.txt        # (Se genera) Reporte de clasificación
@@ -49,7 +50,7 @@ ia_train/
 
 ---
 
-## 🎥 1. Capturar tus datos
+## 🎥 1. Capturar tus datos (3 estados)
 
 Ejecuta:
 ```bash
@@ -58,17 +59,15 @@ python capture_data.py
 # --device 0            # Cámara
 # --sample-ms 100       # Intervalo de muestreo (ms)
 # --out-prefix sesion1  # Prefijo de archivos generados
-# --labels "1=neutral,2=happy,3=surprise,4=angry"  # Mapa de teclas
+# --labels "1=hay_drone,2=no_drone"  # Mapa de teclas
 ```
 
 ### Instrucciones
-- La cámara se abrirá y podrás etiquetar tus expresiones.
-- Usa las teclas para seleccionar la emoción actual:
-  - `1`: Neutral  
-  - `2`: Feliz  
-  - `3`: Sorpresa  
-  - `4`: Enojado  
-- Mientras una etiqueta está activa, cada frame se guarda.
+- La cámara se abrirá y podrás etiquetar el estado:
+  - `1`: hay_drone  
+  - `2`: no_drone  
+  - `0`: pausa (no está capturando datos)  
+- Mientras una etiqueta está activa (1 o 2), se guardan muestras automáticamente cada `--sample-ms`.
 - Presiona `q` para salir y guardar los datos.
 
 📌 Archivos generados:
@@ -77,7 +76,7 @@ python capture_data.py
 
 ---
 
-## 🧠 2. Entrenar el modelo
+## 🧠 2. Entrenar el modelo (joblib)
 
 Ejecuta:
 ```bash
@@ -105,7 +104,7 @@ python train_model.py
 
 ---
 
-## 🚀 3. Demo en vivo
+## 🚀 3. Demo en vivo con recuadro y coordenadas
 
 Ejecuta:
 ```bash
@@ -117,8 +116,11 @@ python live_demo.py
 ### ¿Qué hace?
 - Carga el modelo entrenado (`model.joblib`)
 - Usa la webcam en tiempo real
-- Predice la expresión facial en cada frame
+- Predice si hay dron o no en cada frame
 - Muestra etiqueta y (si disponible) probabilidad top‑1
+- Si detecta dron, dibuja un recuadro verde alrededor del objeto en movimiento más grande y muestra:
+  - Resolución de la cámara (ancho x alto)
+  - Centro del recuadro (x, y)
 - Suavizado por voto mayoritario configurable con `--smooth`
 
 📌 Salida:
@@ -133,7 +135,7 @@ flowchart LR
     A[Webcam] --> B[capture_data.py]
     B --> |features.npy + labels.npy| C[train_model.py]
     C --> |model.joblib| D[live_demo.py]
-    D --> |Predicción en tiempo real| E[Usuario]
+    D --> |Predicción y recuadro| E[Usuario]
 ```
 
 ---

@@ -1,6 +1,11 @@
-"""Captura datos desde webcam y guarda features/labels.
+"""Captura datos desde webcam y guarda features/labels (detección de dron).
 
-Atajos: 1=neutral, 2=happy, 3=surprise, 4=angry, q=salir.
+Estados:
+  - 1 = hay_drone
+  - 2 = no_drone
+  - 0 = no está capturando datos (pausa)
+
+Usa un descriptor simple del frame (grayscale reescalado) para extraer features.
 """
 
 import argparse
@@ -10,12 +15,7 @@ from collections import Counter
 
 import cv2
 import numpy as np
-import mediapipe as mp
-
-from utils.face_features import landmarks_to_vec
-
-
-mp_face = mp.solutions.face_mesh
+from utils.frame_features import frame_to_vec
 
 
 def parse_label_map(spec: str) -> dict:
@@ -29,7 +29,7 @@ def parse_label_map(spec: str) -> dict:
 
 
 def main():
-    p = argparse.ArgumentParser(description="Captura landmarks faciales etiquetados")
+    p = argparse.ArgumentParser(description="Captura de datos para dron (3 estados)")
     p.add_argument(
         "--device", type=int, default=0, help="Índice de cámara (default: 0)"
     )
@@ -42,8 +42,8 @@ def main():
     p.add_argument(
         "--labels",
         type=str,
-        default="1=neutral,2=happy,3=surprise,4=angry",
-        help="Mapa de teclas a etiquetas, p.ej. '1=neutral,2=happy'",
+        default="1=hay_drone,2=no_drone",
+        help="Mapa de teclas a etiquetas, p.ej. '1=hay_drone,2=no_drone'",
     )
     p.add_argument(
         "--out-prefix",
@@ -70,58 +70,60 @@ def main():
     current_label = None
     last_save = 0.0
 
-    with mp_face.FaceMesh(
-        static_image_mode=False, max_num_faces=1, refine_landmarks=False
-    ) as mesh:
-        print(
-            "Listo. Teclas -> "
-            + ", ".join([f"{k}={v}" for k, v in label_keys.items()])
-            + "; 'q' para salir."
+    print(
+        "Listo. Teclas -> "
+        + ", ".join([f"{k}={v}" for k, v in label_keys.items()])
+        + "; '0' pausa; 'q' para salir."
+    )
+    while True:
+        ok, frame = cap.read()
+        if not ok:
+            print("Advertencia: frame no válido.")
+            break
+        frame = cv2.flip(frame, 1)
+
+        vec = frame_to_vec(frame)
+
+        # overlay estado
+        status = (
+            current_label if current_label is not None else "no está capturando datos"
         )
-        while True:
-            ok, frame = cap.read()
-            if not ok:
-                print("Advertencia: frame no válido.")
-                break
-            frame = cv2.flip(frame, 1)
-            rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
-            res = mesh.process(rgb)
+        txt = f"Estado: {status}"
+        cv2.putText(
+            frame,
+            txt,
+            (10, 30),
+            cv2.FONT_HERSHEY_SIMPLEX,
+            1,
+            (255, 255, 255),
+            2,
+        )
 
-            if res.multi_face_landmarks:
-                lms = res.multi_face_landmarks[0]
-                vec = landmarks_to_vec(lms)
+        now = time.monotonic() * 1000
+        if current_label is not None and (now - last_save) >= args.sample_ms:
+            X.append(vec)
+            y.append(current_label)
+            last_save = now
+            cv2.circle(frame, (20, 60), 8, (0, 255, 0), -1)
 
-                # overlay
-                txt = f"Etiqueta actual: {current_label if current_label else '-'}"
-                cv2.putText(
-                    frame,
-                    txt,
-                    (10, 30),
-                    cv2.FONT_HERSHEY_SIMPLEX,
-                    1,
-                    (255, 255, 255),
-                    2,
-                )
+        cv2.imshow(
+            "Captura (q para salir; 1=hay_drone, 2=no_drone, 0=pausa)", frame
+        )
+        key = cv2.waitKey(1) & 0xFF
 
-                now = time.monotonic() * 1000
-                if current_label is not None and (now - last_save) >= args.sample_ms:
-                    X.append(vec)
-                    y.append(current_label)
-                    last_save = now
-                    cv2.circle(frame, (20, 60), 8, (0, 255, 0), -1)
-
-            cv2.imshow("Captura (q para salir; teclas cambian etiqueta)", frame)
-            key = cv2.waitKey(1) & 0xFF
-
-            if key == ord("q"):
-                break
-            try:
-                kchr = chr(key)
-                if kchr in label_keys:
-                    current_label = label_keys[kchr]
-                    print("Etiqueta ->", current_label)
-            except Exception:
-                pass
+        if key == ord("q"):
+            break
+        if key == ord("0"):
+            current_label = None
+            print("Pausa: no está capturando datos")
+            continue
+        try:
+            kchr = chr(key)
+            if kchr in label_keys:
+                current_label = label_keys[kchr]
+                print("Etiqueta ->", current_label)
+        except Exception:
+            pass
 
     cap.release()
     cv2.destroyAllWindows()
