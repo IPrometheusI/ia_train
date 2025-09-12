@@ -1,49 +1,36 @@
-# 🚁 Proyecto de Detección de Dron (Local en Mac)
+# 🚁 Proyecto de Detección de Dron (Raspberry Pi)
 
-Este proyecto implementa un flujo completo para **capturar datos de cámara** con 3 estados (hay dron / no hay dron / pausa), entrenar un modelo clásico con **scikit-learn (joblib)** y ejecutar una **demo en vivo** que muestra un **recuadro verde** sobre el dron y las **coordenadas de cámara**.
-
----
-
-## ⚙️ Requisitos de instalación
-
-### 1A. macOS (Apple Silicon)
-```bash
-brew install --cask miniforge
-```
-
-### 2. Crear y activar un entorno
-```bash
-conda create -n expface python=3.11 -y
-conda activate expface
-```
-
-⚠️ Si `conda activate` no funciona:
-- Ejecuta `conda init zsh`
-- Reinicia la terminal o corre `exec zsh`
-- Vuelve a intentar `conda activate expface`
-
-### 3. Instalar dependencias
-```bash
-pip install opencv-python mediapipe numpy scikit-learn matplotlib joblib
-```
+Este proyecto corre localmente en Raspberry Pi (probado en Pi 5 con Raspberry Pi OS 64‑bit). Permite **capturar datos de cámara** con 3 estados (hay dron / no hay dron / pausa), **entrenar** un modelo clásico con **scikit‑learn** y ejecutar una **demo en vivo** que muestra un **recuadro verde** sobre movimiento y **coordenadas** útiles para control.
 
 ---
 
-### 1B. Raspberry Pi 5 (Raspberry Pi OS 64‑bit)
-- Recomendado: entorno virtual estándar de Python
+## ⚙️ Requisitos e instalación (Raspberry Pi)
+
+Recomendado: Raspberry Pi OS 64‑bit (Bookworm), cámara habilitada y Python 3.11.
+
+### 1. Paquetes del sistema
 ```bash
 sudo apt update
 sudo apt install -y python3-venv python3-pip v4l-utils
+```
+
+Habilita la cámara: `sudo raspi-config` → Interface Options → Camera → Enable. Reinicia. Verifica con `v4l2-ctl --list-devices` que exista `/dev/video0`.
+
+### 2. Crear y activar entorno
+```bash
 python3 -m venv .venv
 source .venv/bin/activate
-pip install --upgrade pip
-
-# Dependencias (sin mediapipe)
-pip install opencv-python numpy scikit-learn joblib matplotlib
+python -m pip install --upgrade pip
 ```
-- Habilita la cámara: `sudo raspi-config` → Interface Options → Camera → Enable
-- Comprueba el dispositivo: `v4l2-ctl --list-devices` y que `/dev/video0` exista
-- Si tu OpenCV de pip falla con la cámara, instala soporte del sistema: `sudo apt install -y libopencv-dev python3-opencv` y usa ese Python del sistema o un virtualenv compatible.
+
+### 3. Instalar dependencias de Python
+```bash
+pip install opencv-python numpy scikit-learn matplotlib joblib
+```
+
+Notas:
+- Si la rueda de `opencv-python` no accede a la cámara, instala el OpenCV del sistema: `sudo apt install -y libopencv-dev python3-opencv` y usa ese intérprete o un venv compatible.
+- No se requiere MediaPipe para el flujo actual.
 
 ---
 
@@ -63,7 +50,7 @@ ia_train/
 │── report.txt        # (Se genera) Reporte de clasificación
 │── confusion_matrix.csv  # (Se genera) Matriz de confusión
 │── metadata.json     # (Se genera) Metadatos de la sesión de captura
-│── README.md         # Manual y documentación
+│── README.md         # Manual y documentación (enfoque Raspberry Pi)
 ```
 
 ---
@@ -74,9 +61,9 @@ Ejecuta:
 ```bash
 python capture_data.py
 # Opcional: parámetros
-# --device 0            # Cámara
-# --backend v4l2        # En Raspberry Pi
-# --width 640 --height 480  # Resolución sugerida en Pi
+# --device 0                 # Cámara (normalmente /dev/video0)
+# --backend v4l2             # En Raspberry Pi (recomendado)
+# --width 640 --height 480   # Resolución sugerida en Pi
 # --sample-ms 100       # Intervalo de muestreo (ms)
 # --out-prefix sesion1  # Prefijo de archivos generados
 # --labels "1=hay_drone,2=no_drone"  # Mapa de teclas
@@ -161,18 +148,40 @@ flowchart LR
 
 ---
 
-## 🔮 Mejoras futuras
+## 🔮 Consejos y mejoras en Raspberry Pi
 
-- Agregar más emociones (ej: tristeza, miedo, asco).
-- Entrenar con datasets públicos (FER2013, AffectNet).
-- Usar PyTorch con **MPS (Metal Performance Shaders)** para aprovechar la GPU del M4.
-- Crear un **GUI interactivo** para capturar y etiquetar datos.
+- Rendimiento: usa 640×480 o menor y `--smooth 7–11` para estabilidad.
+- Si hay tearing o latencia en X11, prueba `sudo raspi-config` → Advanced → Compositor.
+- Podrías migrar a aceleración con NPU (si disponible) o a modelos ligeros (e.g., TensorFlow Lite) si pasas a deep learning.
+
+---
+
+## 🧩 Solución de problemas (Raspberry Pi)
+
+- La cámara no abre (`/dev/video0` no existe o `cap.isOpened()==False`):
+  - Habilita cámara en `raspi-config` y reinicia.
+  - Verifica el dispositivo: `v4l2-ctl --list-devices` y `ls -l /dev/video*`.
+  - Permisos: agrega tu usuario al grupo `video` y cierra sesión/inicia de nuevo:
+    - `sudo usermod -aG video $USER`
+  - Para cámaras CSI, valida con `libcamera-hello` (instala `sudo apt install -y libcamera-apps`). Para uso directo con OpenCV, una webcam USB suele ser más simple.
+- Ventanas de OpenCV fallan (errores de Qt/GLX/xcb o no aparece la ventana):
+  - Asegúrate de tener `opencv-python` (no la variante headless):
+    - `pip uninstall -y opencv-python-headless && pip install opencv-python`
+  - Ejecuta desde una sesión gráfica local. Por SSH, usa `ssh -X` y verifica `echo $DISPLAY` o exporta `DISPLAY=:0` si está en el escritorio.
+  - Instala librerías de GUI si faltan: `sudo apt install -y libgtk-3-0`.
+  - Si usas Wayland y hay problemas, inicia sesión en X11 clásico desde el login o desactiva el compositor en `raspi-config`.
+- OpenCV de pip no accede a cámara:
+  - Usa el OpenCV del sistema: `sudo apt install -y libopencv-dev python3-opencv` y ejecuta con el Python del sistema o crea el venv con `--system-site-packages`.
+  - Desinstala la rueda de pip si interfiere: `pip uninstall -y opencv-python opencv-contrib-python`.
+- FPS bajos o latencia alta:
+  - Usa `--backend v4l2` y fija resolución a `--width 640 --height 480`.
+  - Evita múltiple software scaling; fija la resolución antes de leer frames.
+  - Cierra otras apps que usen la cámara.
 
 ---
 
 ## 📌 Créditos
 Proyecto educativo para aprender conceptos básicos de:
-- **Visión por computadora** con [MediaPipe](https://developers.google.com/mediapipe)
 - **Aprendizaje automático** con [Scikit-learn](https://scikit-learn.org)
 - **Procesamiento en tiempo real** con [OpenCV](https://opencv.org)
 
@@ -180,7 +189,7 @@ Proyecto educativo para aprender conceptos básicos de:
 
 ## 🧹 Notas de desarrollo
 
-- Formato y lint opcional:
+- Formato y lint opcional (en el venv):
   - `pip install black ruff pytest`
   - `black . && ruff check .`
   - Pruebas: `pytest -q` (si se agregan tests en `tests/`)

@@ -15,15 +15,17 @@ ia_train/
 
 ## Build, Test, and Development Commands
 
-- Environment (Apple Silicon recommended):
-  - `conda create -n expface python=3.11 -y`
-  - `conda activate expface`
-  - `pip install opencv-python mediapipe numpy scikit-learn matplotlib joblib`
-- Run data capture: `python capture_data.py`
+- Environment (Raspberry Pi OS 64‑bit recommended):
+  - System packages: `sudo apt update && sudo apt install -y python3-venv python3-pip v4l-utils`
+  - Enable camera: `sudo raspi-config` → Interface Options → Camera → Enable (reboot)
+  - Create venv: `python3 -m venv .venv && source .venv/bin/activate && python -m pip install --upgrade pip`
+  - Python deps: `pip install opencv-python numpy scikit-learn matplotlib joblib`
+  - If camera fails with pip OpenCV: `sudo apt install -y libopencv-dev python3-opencv` and use that Python/venv
+- Run data capture: `python capture_data.py` (use `--backend v4l2` on Raspberry Pi)
 - Train model: `python train_model.py`
-- Live demo: `python live_demo.py`
+- Live demo: `python live_demo.py` (recommend `--backend v4l2 --width 640 --height 480`)
 - Optional tooling:
-  - Format: `python -m pip install black ruff` then `black .` and `ruff check .`
+  - Format/lint/tests inside venv: `python -m pip install black ruff pytest`; then `black .`, `ruff check .`, and `pytest -q`
 
 ## Coding Style & Naming Conventions
 
@@ -53,4 +55,3 @@ ia_train/
 - Webcam access is local; no network I/O expected.
 - Do not commit personal data or large artifacts (`features.npy`, `labels.npy`, `model.joblib`). Add them to `.gitignore` if needed.
 - Validate inputs and handle missing files gracefully in scripts.
-
