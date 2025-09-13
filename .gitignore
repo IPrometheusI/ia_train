@@ -1,13 +1,15 @@
-# OS / Python cache
-__pycache__/
-*.pyc
-.DS_Store
-
-# Generated artifacts
+# Artefactos generados (no versionar)
 features.npy
 labels.npy
 model.joblib
-report.txt
-confusion_matrix.csv
-metadata.json
 
+# Patrones generales de artefactos
+*.npy
+*.joblib
+
+# Cachés de Python
+__pycache__/
+*.py[cod]
+
+# macOS
+.DS_Store
