@@ -1,56 +1,57 @@
-# Repository Guidelines
+# Repository Guidelines (Drone Detection)
 
 ## Project Structure & Module Organization
 
 ```
 ia_train/
-├─ capture_data.py   # Captures webcam frames + labels
-├─ train_model.py    # Trains SVM on saved features
-├─ live_demo.py      # Runs real‑time prediction
-├─ README.md         # Setup + usage
-└─ (generated) features.npy, labels.npy, model.joblib
+├─ capture_data.py   # Captura frames (webcam/video) + etiquetas (drone / no-drone / tipo)
+├─ train_model.py    # Entrena SVM u otro clasificador sobre features guardadas
+├─ live_demo.py      # Predicción en tiempo real: presencia/tipo de dron
+├─ README.md         # Setup + uso
+└─ (generados) features.npy, labels.npy, model.joblib
 ```
-- Source lives at repo root in simple Python scripts.
-- Generated artifacts should not be committed; keep them local.
+- Código fuente en la raíz como scripts Python simples.
+- No versionar artefactos generados; mantenerlos locales.
 
 ## Build, Test, and Development Commands
 
-- Environment (Apple Silicon recommended):
-  - `conda create -n expface python=3.11 -y`
-  - `conda activate expface`
-  - `pip install opencv-python mediapipe numpy scikit-learn matplotlib joblib`
-- Run data capture: `python capture_data.py`
-- Train model: `python train_model.py`
-- Live demo: `python live_demo.py`
-- Optional tooling:
-  - Format: `python -m pip install black ruff` then `black .` and `ruff check .`
+- Entorno (Apple Silicon recomendado):
+  - `conda create -n dronedet python=3.11 -y`
+  - `conda activate dronedet`
+  - `pip install opencv-python numpy scikit-learn matplotlib joblib`
+    - Opcional: `mediapipe` o `onnxruntime` si se usan modelos/landmarks externos.
+- Captura de datos: `python capture_data.py`
+- Entrenamiento: `python train_model.py`
+- Demo en vivo: `python live_demo.py`
+- Tooling opcional:
+  - Formato: `python -m pip install black ruff` luego `black .` y `ruff check .`
 
 ## Coding Style & Naming Conventions
 
-- Python, PEP 8, 4‑space indentation, 88‑char lines (Black default).
-- Use `snake_case` for files/functions, `CapWords` for classes, UPPER_CASE for constants.
-- Prefer type hints on public functions and short, focused modules.
-- Keep script entry points under `if __name__ == "__main__":`.
+- Python, PEP 8, indentación de 4 espacios, 88 columnas (Black por defecto).
+- `snake_case` para archivos/funciones, `CapWords` para clases, UPPER_CASE para constantes.
+- Añadir type hints en funciones públicas y mantener módulos cortos y enfocados.
+- Puntos de entrada bajo `if __name__ == "__main__":`.
 
 ## Testing Guidelines
 
-- Framework: `pytest` (add `pip install pytest`).
-- Location: `tests/` at repo root; mirror script functionality with small, fast tests.
-- Naming: files `test_*.py`, tests `test_*` functions.
-- Run: `pytest -q`. Aim for covering data loading, preprocessing, and model I/O.
+- Framework: `pytest` (instalar con `pip install pytest`).
+- Ubicación: `tests/` en la raíz; reflejar funcionalidad de scripts con tests pequeños y rápidos.
+- Nombres: archivos `test_*.py`, funciones `test_*`.
+- Ejecución: `pytest -q`. Cubrir carga de datos, extracción de features y E/S de modelos.
 
 ## Commit & Pull Request Guidelines
 
-- Commits: imperative mood, concise scope, e.g., `train: add class weighting`.
-- Group related changes; avoid mixing refactors and features in one commit.
-- PRs must include:
-  - Summary, motivation, and before/after notes.
-  - Repro instructions (env, commands) and sample outputs/screenshots of metrics.
-  - Checklist: runs `black`/`ruff`, `pytest` (if tests present), and updates README when behavior changes.
+- Commits en modo imperativo y alcance conciso, p. ej., `detect: tune HOG params`.
+- Agrupar cambios relacionados; evitar mezclar refactors y features en un solo commit.
+- PRs deben incluir:
+  - Resumen, motivación y notas de antes/después.
+  - Instrucciones de reproducción (entorno, comandos) y salidas/figuras de métricas.
+  - Checklist: ejecuta `black`/`ruff`, `pytest` (si hay tests) y actualiza README cuando cambia el comportamiento.
 
 ## Security & Data Notes
 
-- Webcam access is local; no network I/O expected.
-- Do not commit personal data or large artifacts (`features.npy`, `labels.npy`, `model.joblib`). Add them to `.gitignore` if needed.
-- Validate inputs and handle missing files gracefully in scripts.
-
+- El acceso a cámara/video es local; no se espera I/O de red.
+- No subir datos personales ni artefactos grandes (`features.npy`, `labels.npy`, `model.joblib`). Añádelos a `.gitignore`.
+- Validar entradas y manejar archivos faltantes con mensajes claros.
+- Si se usan videos de terceros, respeta licencias y privacidad.
