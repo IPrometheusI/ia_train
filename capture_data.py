@@ -58,6 +58,17 @@ def main():
         default="extended",
         help="Conjunto de features a usar (extended = más robusto)",
     )
+    p.add_argument(
+        "--save-frames",
+        action="store_true",
+        help="Guardar imágenes 64x64 en un dataset por etiqueta (para CNN)",
+    )
+    p.add_argument(
+        "--dataset-dir",
+        type=str,
+        default="dataset",
+        help="Directorio raíz para guardar imágenes si --save-frames",
+    )
     args = p.parse_args()
 
     label_keys = parse_label_map(args.labels)
@@ -112,6 +123,21 @@ def main():
             y.append(current_label)
             last_save = now
             cv2.circle(frame, (20, 60), 8, (0, 255, 0), -1)
+            # Guardar imagen para dataset de CNN si se indicó
+            if getattr(args, "save_frames", False):
+                try:
+                    gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+                    gray64 = cv2.resize(gray, (64, 64), interpolation=cv2.INTER_AREA)
+                    import os
+
+                    label_dir = os.path.join(args.dataset_dir, str(current_label))
+                    os.makedirs(label_dir, exist_ok=True)
+                    fname = f"{int(now)}_{len(X)}.png"
+                    fpath_img = os.path.join(label_dir, fname)
+                    cv2.imwrite(fpath_img, gray64)
+                except Exception as e:
+                    # No interrumpir captura por error de E/S
+                    print(f"Aviso: no se pudo guardar imagen: {e}")
 
         cv2.imshow(
             "Captura (q para salir; 1=hay_drone, 2=no_drone, 0=pausa)", frame

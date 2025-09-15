@@ -6,11 +6,15 @@ model.joblib
 # Patrones generales de artefactos
 *.npy
 *.joblib
+*.pt
 
 # Resultados y reportes de entrenamiento
 report.txt
 confusion_matrix.csv
 metadata.json
+cnn_model_meta.json
+logs/
+dataset/
 
 # Cachés de Python
 __pycache__/
