@@ -43,8 +43,9 @@ def test_zero_mean_unit_std_per_axis():
 def test_invariance_to_affine_per_axis():
     pts = [(x, 10 - x) for x in np.linspace(-5, 5, 21)]
     lm1 = FakeLandmarks(pts)
-    # Apply translation and scaling per-axis
-    # Use positive scale factors; standardization is invariant to positive scaling and translation
+    # Apply translation and scaling per-axis.
+    # Using positive scales: standardization is invariant
+    # to positive scaling and translation per axis.
     pts2 = [(2 * x + 7, 3 * y - 5) for x, y in pts]
     lm2 = FakeLandmarks(pts2)
     v1 = landmarks_to_vec(lm1)

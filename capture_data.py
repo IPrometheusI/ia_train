@@ -113,9 +113,7 @@ def main():
             last_save = now
             cv2.circle(frame, (20, 60), 8, (0, 255, 0), -1)
 
-        cv2.imshow(
-            "Captura (q para salir; 1=hay_drone, 2=no_drone, 0=pausa)", frame
-        )
+        cv2.imshow("Captura (q para salir; 1=hay_drone, 2=no_drone, 0=pausa)", frame)
         key = cv2.waitKey(1) & 0xFF
 
         if key == ord("q"):
