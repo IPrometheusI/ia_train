@@ -23,6 +23,13 @@ def main():
     p.add_argument(
         "--smooth", type=int, default=7, help="Tamaño de suavizado por voto mayoritario"
     )
+    p.add_argument(
+        "--feature-set",
+        type=str,
+        choices=["basic", "extended"],
+        default="extended",
+        help="Conjunto de features a usar (extended = más robusto)",
+    )
     args = p.parse_args()
 
     try:
@@ -51,7 +58,7 @@ def main():
         frame = cv2.flip(frame, 1)
 
         # Predicción de estado usando features del frame completo
-        vec = frame_to_vec(frame)[None, :]
+        vec = frame_to_vec(frame, feature_set=args.feature_set)[None, :]
         label = "-"
         conf = None
         try:

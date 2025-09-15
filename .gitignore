@@ -7,6 +7,11 @@ model.joblib
 *.npy
 *.joblib
 
+# Resultados y reportes de entrenamiento
+report.txt
+confusion_matrix.csv
+metadata.json
+
 # Cachés de Python
 __pycache__/
 *.py[cod]

@@ -37,7 +37,7 @@ ia_train/
 │── train_model.py    # Entrena un clasificador SVM (joblib)
 │── live_demo.py      # Demo en vivo con recuadro y coordenadas
 │── utils/
-│   ├── frame_features.py  # Vectorización de frames (grayscale reescalado)
+│   ├── frame_features.py  # Vectorización robusta (HOG + HSV + Hu + ORB + edges + LBP + Gabor)
 │   └── face_features.py   # (Legado) utilidades de landmarks
 │── features.npy      # (Se genera) Datos de features
 │── labels.npy        # (Se genera) Etiquetas de emociones
@@ -60,6 +60,7 @@ python capture_data.py
 # --sample-ms 100       # Intervalo de muestreo (ms)
 # --out-prefix sesion1  # Prefijo de archivos generados
 # --labels "1=hay_drone,2=no_drone"  # Mapa de teclas
+# --feature-set extended|basic        # Conjunto de features (extended = por defecto, más robusto)
 ```
 
 ### Instrucciones
@@ -84,13 +85,18 @@ python train_model.py
 # Opcional: parámetros
 # --features features.npy --labels labels.npy
 # --model-out model.joblib --test-size 0.25 --seed 42
-# --class-weight balanced|none --grid  # búsqueda pequeña de C,gamma
+# --class-weight balanced|none
+# --model svm|rf|ensemble            # Modelo (SVM, RandomForest o Ensemble SVM+RF)
+# --grid                             # Búsqueda pequeña de hiperparámetros
+# --pca 256                          # PCA para reducir dimensión
+# --power-tx                         # PowerTransformer (Yeo-Johnson) para estabilizar varianzas
+# --log-run                          # Guarda bitácora en ./logs/ con configuración y métricas
 ```
 
 ### ¿Qué hace?
 - Carga los datos de `features.npy` y `labels.npy`
 - Divide en entrenamiento y prueba
-- Entrena un **SVM (Support Vector Machine)** con pipeline de normalización
+- Entrena un modelo seleccionable (SVM / RandomForest / Ensemble) en un pipeline con normalización, PowerTransformer opcional y PCA opcional.
 - Muestra:
   - Matriz de confusión
   - Reporte de clasificación (precisión, recall, F1)
@@ -98,6 +104,7 @@ python train_model.py
 - Guarda el modelo en `model.joblib` y además:
   - `report.txt` (reporte de clasificación)
   - `confusion_matrix.csv` (matriz de confusión)
+  - Si activas `--log-run`, también se guarda `logs/training_YYYYMMDD_HHMMSS.{md,json}` con parámetros, git commit y métricas
 
 📌 Archivo generado:
 - `model.joblib`
@@ -111,6 +118,7 @@ Ejecuta:
 python live_demo.py
 # Opcional: parámetros
 # --model model.joblib --device 0 --smooth 7
+# --feature-set extended|basic
 ```
 
 ### ¿Qué hace?
@@ -142,9 +150,9 @@ flowchart LR
 
 ## 🔮 Mejoras futuras
 
-- Agregar más emociones (ej: tristeza, miedo, asco).
-- Entrenar con datasets públicos (FER2013, AffectNet).
-- Usar PyTorch con **MPS (Metal Performance Shaders)** para aprovechar la GPU del M4.
+- Agregar más clases (p. ej., tipos de dron) y negativos duros.
+- Entrenar con datasets públicos o videos etiquetados propios.
+- Usar PyTorch con **MPS (Metal Performance Shaders)** para aprovechar la GPU cuando el dataset sea suficientemente grande (por ahora, los descriptores clásicos son más eficientes con pocos datos).
 - Crear un **GUI interactivo** para capturar y etiquetar datos.
 
 ---
@@ -164,6 +172,43 @@ Proyecto educativo para aprender conceptos básicos de:
   - `black . && ruff check .`
   - Pruebas: `pytest -q` (si se agregan tests en `tests/`)
 - Evita commitear artefactos generados (`*.npy`, `*.joblib`, reportes). Ya están en `.gitignore`.
+
+### 📦 CI/CD en GitLab (sugerido)
+
+Puedes añadir un pipeline mínimo para lint + tests y publicar artefactos de reportes:
+
+1) Crea un archivo `.gitlab-ci.yml` en la raíz del repo con:
+
+```yaml
+stages: [check, test]
+
+image: python:3.11-slim
+
+before_script:
+  - pip install --no-cache-dir black ruff pytest opencv-python numpy scikit-learn joblib
+
+check: 
+  stage: check
+  script:
+    - black --check .
+    - ruff check .
+
+tests:
+  stage: test
+  script:
+    - pytest -q
+  artifacts:
+    when: always
+    paths:
+      - report.txt
+      - confusion_matrix.csv
+      - logs/
+    expire_in: 7 days
+```
+
+2) Versionado/bitácora:
+- Usa `--log-run` al entrenar para generar entradas en `logs/` (se adjuntan como artifact).
+- Mantén un `CHANGELOG.md` con entradas tipo `detect: mejora features (LBP+Gabor)`.
 
 ### 🛠️ Atajos con Makefile
 

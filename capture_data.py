@@ -51,6 +51,13 @@ def main():
         default="",
         help="Prefijo para archivos (features/labels/metadata)",
     )
+    p.add_argument(
+        "--feature-set",
+        type=str,
+        choices=["basic", "extended"],
+        default="extended",
+        help="Conjunto de features a usar (extended = más robusto)",
+    )
     args = p.parse_args()
 
     label_keys = parse_label_map(args.labels)
@@ -82,7 +89,7 @@ def main():
             break
         frame = cv2.flip(frame, 1)
 
-        vec = frame_to_vec(frame)
+        vec = frame_to_vec(frame, feature_set=args.feature_set)
 
         # overlay estado
         status = (
@@ -151,6 +158,7 @@ def main():
         "labels_path": lpath,
         "sample_ms": args.sample_ms,
         "device": args.device,
+        "feature_set": args.feature_set,
     }
     with open(mpath, "w", encoding="utf-8") as fh:
         json.dump(meta, fh, ensure_ascii=False, indent=2, default=int)
