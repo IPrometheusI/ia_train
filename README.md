@@ -36,6 +36,8 @@ ia_train/
 │── capture_data.py   # Captura frames etiquetados (hay_drone/no_drone)
 │── train_model.py    # Entrena un clasificador SVM (joblib)
 │── live_demo.py      # Demo en vivo con recuadro y coordenadas
+│── train_cnn.py      # (GPU) Entrena CNN pequeña en PyTorch (MPS si disponible)
+│── live_demo_cnn.py  # (GPU) Demo en vivo con el modelo CNN
 │── utils/
 │   ├── frame_features.py  # Vectorización robusta (HOG + HSV + Hu + ORB + edges + LBP + Gabor)
 │   └── face_features.py   # (Legado) utilidades de landmarks
@@ -45,6 +47,8 @@ ia_train/
 │── report.txt        # (Se genera) Reporte de clasificación
 │── confusion_matrix.csv  # (Se genera) Matriz de confusión
 │── metadata.json     # (Se genera) Metadatos de la sesión de captura
+│── logs/             # (Se genera) Bitácoras de entrenamiento (si --log-run)
+│── dataset/          # (GPU) Dataset de imágenes por clase (si capturas con --save-frames)
 │── README.md         # Manual y documentación
 ```
 
@@ -61,6 +65,8 @@ python capture_data.py
 # --out-prefix sesion1  # Prefijo de archivos generados
 # --labels "1=hay_drone,2=no_drone"  # Mapa de teclas
 # --feature-set extended|basic        # Conjunto de features (extended = por defecto, más robusto)
+# --save-frames                       # (GPU) Guarda imágenes 64x64 por etiqueta en --dataset-dir
+# --dataset-dir dataset               # (GPU) Directorio raíz del dataset
 ```
 
 ### Instrucciones
@@ -74,6 +80,7 @@ python capture_data.py
 📌 Archivos generados:
 - `features.npy`/`labels.npy` (o con prefijo `sesion1_...`)
 - `metadata.json`: mapa de etiquetas, conteo por clase, rutas
+ - (GPU opcional) Imágenes 64x64 en `dataset/<etiqueta>/...png` si usas `--save-frames`
 
 ---
 
@@ -133,6 +140,37 @@ python live_demo.py
 
 📌 Salida:
 - Ventana con video + texto de la emoción detectada
+
+---
+
+## ⚡️ CNN con MPS (GPU, PyTorch)
+
+Para datasets más grandes o si quieres aprovechar la GPU de Apple (MPS):
+
+1) Instala dependencias de PyTorch
+```bash
+pip install torch torchvision
+```
+
+2) Captura un dataset de imágenes por clase (64x64)
+```bash
+python capture_data.py --save-frames --dataset-dir dataset
+# Usa 1/2 para etiquetar. Se guardan imágenes en dataset/<clase>/
+```
+
+3) Entrena la CNN (usa MPS automáticamente si está disponible)
+```bash
+python train_cnn.py --dataset dataset --epochs 10 --out cnn_model.pt
+```
+
+4) Demo en vivo con la CNN
+```bash
+python live_demo_cnn.py --model cnn_model.pt --meta cnn_model_meta.json
+```
+
+Notas:
+- MPS en Mac: PyTorch lo usa si `torch.backends.mps.is_available()` es True.
+- Si no hay MPS/GPU, se usa CPU.
 
 ---
 
