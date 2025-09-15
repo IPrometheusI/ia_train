@@ -3,7 +3,7 @@ stages: [check, test]
 image: python:3.11-slim
 
 before_script:
-  - pip install --no-cache-dir black ruff pytest opencv-python numpy scikit-learn joblib
+  - pip install --no-cache-dir black ruff pytest opencv-python-headless numpy scikit-learn joblib
 
 check:
   stage: check
@@ -22,4 +22,3 @@ tests:
       - confusion_matrix.csv
       - logs/
     expire_in: 7 days
-
