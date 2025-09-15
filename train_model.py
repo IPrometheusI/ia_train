@@ -91,9 +91,13 @@ def main():
 
     steps = [("scaler", StandardScaler(with_mean=True))]
     if args.power_tx:
-        steps.append(("power", PowerTransformer(method="yeo-johnson", standardize=True)))
+        steps.append(
+            ("power", PowerTransformer(method="yeo-johnson", standardize=True))
+        )
     if args.pca and args.pca > 0:
-        steps.append(("pca", PCA(n_components=args.pca, whiten=True, random_state=args.seed)))
+        steps.append(
+            ("pca", PCA(n_components=args.pca, whiten=True, random_state=args.seed))
+        )
     # Clasificador
     if args.model == "svm":
         clf = SVC(
@@ -111,7 +115,9 @@ def main():
                 "clf__C": [1, 10, 30, 100],
                 "clf__gamma": ["scale", 0.1, 0.01, 0.001],
             }
-            search = GridSearchCV(pipe, param_grid=param_grid, n_jobs=-1, cv=3, verbose=1)
+            search = GridSearchCV(
+                pipe, param_grid=param_grid, n_jobs=-1, cv=3, verbose=1
+            )
             search.fit(X_train, y_train)
             model = search.best_estimator_
             print("Mejores parámetros:", search.best_params_)
@@ -133,7 +139,9 @@ def main():
                 "clf__max_depth": [None, 10, 20],
                 "clf__max_features": ["sqrt", 0.5, 1.0],
             }
-            search = GridSearchCV(pipe, param_grid=param_grid, n_jobs=-1, cv=3, verbose=1)
+            search = GridSearchCV(
+                pipe, param_grid=param_grid, n_jobs=-1, cv=3, verbose=1
+            )
             search.fit(X_train, y_train)
             model = search.best_estimator_
             print("Mejores parámetros:", search.best_params_)
@@ -165,7 +173,9 @@ def main():
                 "clf__svm__gamma": ["scale", 0.01],
                 "clf__rf__n_estimators": [200, 400],
             }
-            search = GridSearchCV(pipe, param_grid=param_grid, n_jobs=-1, cv=3, verbose=1)
+            search = GridSearchCV(
+                pipe, param_grid=param_grid, n_jobs=-1, cv=3, verbose=1
+            )
             search.fit(X_train, y_train)
             model = search.best_estimator_
             print("Mejores parámetros:", search.best_params_)
@@ -185,7 +195,8 @@ def main():
         fh.write(report)
     np.savetxt("confusion_matrix.csv", cm, fmt="%d", delimiter=",")
     print(
-        f"Modelo guardado en {args.model_out}; reporte en report.txt; CM en confusion_matrix.csv"
+        "Modelo guardado en {p}; reporte en report.txt; "
+        "CM en confusion_matrix.csv".format(p=args.model_out)
     )
 
     if args.log_run:
@@ -203,10 +214,9 @@ def main():
             pass
         # Git info
         try:
-            rev = (
-                subprocess.run(["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True)
-                .stdout.strip()
-            )
+            rev = subprocess.run(
+                ["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True
+            ).stdout.strip()
         except Exception:
             rev = "unknown"
         summary = {
@@ -235,8 +245,14 @@ def main():
         with open(mpath, "w", encoding="utf-8") as mfh:
             mfh.write(f"# Entrenamiento {ts}\n\n")
             mfh.write(f"- Git: `{rev}`\n")
-            mfh.write(f"- Modelo: `{args.model}`  PCA: `{args.pca}`  PowerTX: `{args.power_tx}`  Grid: `{args.grid}`\n")
-            mfh.write(f"- Samples: {X.shape[0]}  Features: {X.shape[1]}  Feature set: `{summary['feature_set']}`\n")
+            mfh.write(
+                f"- Modelo: `{args.model}`  PCA: `{args.pca}`  "
+                f"PowerTX: `{args.power_tx}`  Grid: `{args.grid}`\n"
+            )
+            mfh.write(
+                f"- Samples: {X.shape[0]}  Features: {X.shape[1]}  "
+                f"Feature set: `{summary['feature_set']}`\n"
+            )
             mfh.write(f"- Clases: {', '.join(summary['classes'])}\n\n")
             mfh.write("## Matriz de confusión\n\n")
             for row in cm:

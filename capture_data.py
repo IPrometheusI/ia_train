@@ -139,9 +139,7 @@ def main():
                     # No interrumpir captura por error de E/S
                     print(f"Aviso: no se pudo guardar imagen: {e}")
 
-        cv2.imshow(
-            "Captura (q para salir; 1=hay_drone, 2=no_drone, 0=pausa)", frame
-        )
+        cv2.imshow("Captura (q para salir; 1=hay_drone, 2=no_drone, 0=pausa)", frame)
         key = cv2.waitKey(1) & 0xFF
 
         if key == ord("q"):

@@ -14,7 +14,6 @@ Las imágenes pueden ser en escala de grises (64x64) o RGB; se convierten a 1 ca
 
 import argparse
 import json
-import os
 from collections import Counter
 
 import torch
@@ -74,12 +73,14 @@ def main():
 
     torch.manual_seed(args.seed)
 
-    tfm = transforms.Compose([
-        transforms.Grayscale(num_output_channels=1),
-        transforms.Resize((64, 64)),
-        transforms.ToTensor(),
-        transforms.Normalize(mean=[0.5], std=[0.5]),
-    ])
+    tfm = transforms.Compose(
+        [
+            transforms.Grayscale(num_output_channels=1),
+            transforms.Resize((64, 64)),
+            transforms.ToTensor(),
+            transforms.Normalize(mean=[0.5], std=[0.5]),
+        ]
+    )
     full = datasets.ImageFolder(args.dataset, transform=tfm)
     if len(full) == 0:
         print(f"Error: dataset vacío en {args.dataset}")
@@ -88,9 +89,15 @@ def main():
     # Split train/val
     n_val = int(len(full) * args.val_split)
     n_train = len(full) - n_val
-    train_set, val_set = torch.utils.data.random_split(full, [n_train, n_val], generator=torch.Generator().manual_seed(args.seed))
-    train_loader = DataLoader(train_set, batch_size=args.batch_size, shuffle=True, num_workers=0)
-    val_loader = DataLoader(val_set, batch_size=args.batch_size, shuffle=False, num_workers=0)
+    train_set, val_set = torch.utils.data.random_split(
+        full, [n_train, n_val], generator=torch.Generator().manual_seed(args.seed)
+    )
+    train_loader = DataLoader(
+        train_set, batch_size=args.batch_size, shuffle=True, num_workers=0
+    )
+    val_loader = DataLoader(
+        val_set, batch_size=args.batch_size, shuffle=False, num_workers=0
+    )
 
     n_classes = len(full.classes)
     device = get_device(prefer_mps=True)
@@ -101,7 +108,9 @@ def main():
     # Class weights to mitigate imbalance
     y_train = [full.targets[i] for i, _ in train_set.indices]
     counts = Counter(y_train)
-    weights = torch.tensor([1.0 / counts[c] for c in range(n_classes)], dtype=torch.float32, device=device)
+    weights = torch.tensor(
+        [1.0 / counts[c] for c in range(n_classes)], dtype=torch.float32, device=device
+    )
 
     criterion = nn.CrossEntropyLoss(weight=weights)
     optimizer = optim.Adam(model.parameters(), lr=args.lr)
@@ -135,14 +144,20 @@ def main():
                 y_pred.extend(pred)
                 y_true.extend(y.numpy().tolist())
         acc = (np.array(y_true) == np.array(y_pred)).mean()
-        print(f"Epoch {epoch:02d}  train_loss={train_loss:.4f}  train_acc={train_acc:.3f}  val_acc={acc:.3f}")
+        print(
+            f"Epoch {epoch:02d}  train_loss={train_loss:.4f}  "
+            f"train_acc={train_acc:.3f}  val_acc={acc:.3f}"
+        )
         if acc > best_acc:
             best_acc = acc
-            torch.save({
-                "state_dict": model.state_dict(),
-                "classes": full.classes,
-                "input_size": (1, 64, 64),
-            }, args.out)
+            torch.save(
+                {
+                    "state_dict": model.state_dict(),
+                    "classes": full.classes,
+                    "input_size": (1, 64, 64),
+                },
+                args.out,
+            )
             print(f"  ↳ Modelo guardado: {args.out}")
 
     # Reporte final en el split de validación
@@ -154,9 +169,13 @@ def main():
         fh.write(report)
     np.savetxt("confusion_matrix.csv", cm, fmt="%d", delimiter=",")
     with open("cnn_model_meta.json", "w", encoding="utf-8") as fh:
-        json.dump({"classes": full.classes, "model_path": args.out}, fh, ensure_ascii=False, indent=2)
+        json.dump(
+            {"classes": full.classes, "model_path": args.out},
+            fh,
+            ensure_ascii=False,
+            indent=2,
+        )
 
 
 if __name__ == "__main__":
     main()
-

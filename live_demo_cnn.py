@@ -5,7 +5,6 @@ Requiere un modelo entrenado con `train_cnn.py` (archivo .pt y clases).
 
 import argparse
 import json
-import time
 
 import cv2
 import numpy as np
@@ -67,13 +66,19 @@ def main():
     device = get_device()
     model = SmallCNN(n_classes=len(classes))
     ckpt = torch.load(args.model, map_location="cpu")
-    model.load_state_dict(ckpt["state_dict"]) if isinstance(ckpt, dict) and "state_dict" in ckpt else model.load_state_dict(ckpt)
+    (
+        model.load_state_dict(ckpt["state_dict"])
+        if isinstance(ckpt, dict) and "state_dict" in ckpt
+        else model.load_state_dict(ckpt)
+    )
     model.eval().to(device)
 
-    tfm = T.Compose([
-        T.ToTensor(),
-        T.Normalize(mean=[0.5], std=[0.5]),
-    ])
+    tfm = T.Compose(
+        [
+            T.ToTensor(),
+            T.Normalize(mean=[0.5], std=[0.5]),
+        ]
+    )
 
     cap = cv2.VideoCapture(args.device)
     if not cap.isOpened():
@@ -81,6 +86,7 @@ def main():
         return
 
     import collections
+
     history = collections.deque(maxlen=max(1, args.smooth))
 
     while True:
@@ -101,10 +107,12 @@ def main():
         label = max(set(history), key=history.count)
 
         text = f"CNN: {label} ({conf*100:.0f}%)"
-        cv2.putText(frame, text, (10, 40), cv2.FONT_HERSHEY_SIMPLEX, 1.1, (0, 200, 255), 2)
+        cv2.putText(
+            frame, text, (10, 40), cv2.FONT_HERSHEY_SIMPLEX, 1.1, (0, 200, 255), 2
+        )
 
         cv2.imshow("Demo CNN (q para salir)", frame)
-        if (cv2.waitKey(1) & 0xFF) == ord('q'):
+        if (cv2.waitKey(1) & 0xFF) == ord("q"):
             break
 
     cap.release()
@@ -113,4 +121,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-

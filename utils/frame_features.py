@@ -36,9 +36,9 @@ def _color_hist_hsv(frame: np.ndarray) -> np.ndarray:
     h_hist = cv2.calcHist([hsv], [0], None, [18], [0, 180])
     s_hist = cv2.calcHist([hsv], [1], None, [8], [0, 256])
     v_hist = cv2.calcHist([hsv], [2], None, [8], [0, 256])
-    hist = np.concatenate([h_hist.flatten(), s_hist.flatten(), v_hist.flatten()]).astype(
-        np.float32
-    )
+    hist = np.concatenate(
+        [h_hist.flatten(), s_hist.flatten(), v_hist.flatten()]
+    ).astype(np.float32)
     s = hist.sum()
     if s > 0:
         hist /= s
@@ -50,7 +50,10 @@ def _hu_moments(gray: np.ndarray) -> np.ndarray:
     m = cv2.moments(gray)
     hu = cv2.HuMoments(m).flatten().astype(np.float32)
     # log-scale with sign
-    hu = np.array([math.copysign(1.0, x) * math.log10(abs(x) + 1e-12) for x in hu], dtype=np.float32)
+    hu = np.array(
+        [math.copysign(1.0, x) * math.log10(abs(x) + 1e-12) for x in hu],
+        dtype=np.float32,
+    )
     return hu
 
 
@@ -61,7 +64,10 @@ def _orb_stats(gray: np.ndarray) -> np.ndarray:
     if not kps:
         return np.array([0.0, 0.0, 0.0], dtype=np.float32)
     responses = np.array([kp.response for kp in kps], dtype=np.float32)
-    return np.array([float(len(kps)), float(responses.mean()), float(responses.std() + 1e-6)], dtype=np.float32)
+    return np.array(
+        [float(len(kps)), float(responses.mean()), float(responses.std() + 1e-6)],
+        dtype=np.float32,
+    )
 
 
 def _edge_density(gray: np.ndarray) -> np.ndarray:
@@ -103,7 +109,8 @@ def _lbp_hist(gray: np.ndarray, radius: int = 1, neighbors: int = 8) -> np.ndarr
     for idx, (dx, dy) in enumerate(offsets):
         neigh = g[pad + dy : pad + dy + h, pad + dx : pad + dx + w]
         bit = (neigh >= center).astype(np.uint8)
-        codes |= (bit << idx)
+        codes |= bit << idx
+
     # Count uniform patterns (<=2 bitwise transitions in circular code)
     # Precompute lookup for 256 codes
     def transitions(x: int) -> int:
@@ -145,13 +152,17 @@ def _gabor_stats(gray: np.ndarray) -> np.ndarray:
     features = []
     for th in thetas:
         for lam, sig in zip(lambdas, sigmas):
-            k = cv2.getGaborKernel((15, 15), sigma=sig, theta=th, lambd=lam, gamma=0.5, psi=0)
+            k = cv2.getGaborKernel(
+                (15, 15), sigma=sig, theta=th, lambd=lam, gamma=0.5, psi=0
+            )
             resp = cv2.filter2D(grayf, cv2.CV_32F, k)
             features.extend([float(resp.mean()), float(resp.std() + 1e-6)])
     return np.array(features, dtype=np.float32)
 
 
-def frame_to_vec(frame: np.ndarray, size: int = 64, feature_set: str = "extended") -> np.ndarray:
+def frame_to_vec(
+    frame: np.ndarray, size: int = 64, feature_set: str = "extended"
+) -> np.ndarray:
     """Convert a BGR frame to a robust feature vector.
 
     feature_set options:

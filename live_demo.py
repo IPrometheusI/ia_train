@@ -48,7 +48,9 @@ def main():
     history = collections.deque(maxlen=max(1, args.smooth))  # suavizado
 
     # Sustractor de fondo para localizar objetos en movimiento (aprox dron)
-    bg = cv2.createBackgroundSubtractorMOG2(history=300, varThreshold=25, detectShadows=True)
+    bg = cv2.createBackgroundSubtractorMOG2(
+        history=300, varThreshold=25, detectShadows=True
+    )
 
     while True:
         ok, frame = cap.read()
