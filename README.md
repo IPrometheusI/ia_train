@@ -195,8 +195,9 @@ stages: [check, test]
 
 image: python:3.11-slim
 
+# Usa OpenCV "headless" en CI para evitar dependencias de GUI
 before_script:
-  - pip install --no-cache-dir black ruff pytest opencv-python numpy scikit-learn joblib
+  - pip install --no-cache-dir black ruff pytest opencv-python-headless numpy scikit-learn joblib
 
 check: 
   stage: check
