@@ -155,6 +155,17 @@ flowchart LR
 - Usar PyTorch con **MPS (Metal Performance Shaders)** para aprovechar la GPU cuando el dataset sea suficientemente grande (por ahora, los descriptores clásicos son más eficientes con pocos datos).
 - Crear un **GUI interactivo** para capturar y etiquetar datos.
 
+### Rama GPU (CNN con MPS)
+
+En la rama `GPU` hay un flujo alternativo con una CNN pequeña en PyTorch que usa MPS (GPU de Apple) si está disponible.
+
+- Cambia a la rama: `git checkout GPU`
+- Captura dataset de imágenes por clase: `python capture_data.py --save-frames --dataset-dir dataset`
+- Entrena: `python train_cnn.py --dataset dataset --epochs 10 --out cnn_model.pt`
+- Demo: `python live_demo_cnn.py --model cnn_model.pt --meta cnn_model_meta.json`
+
+Nota: `--save-frames`, `train_cnn.py` y `live_demo_cnn.py` están solo en la rama `GPU`.
+
 ---
 
 ## 📌 Créditos
