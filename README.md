@@ -12,9 +12,17 @@ Pipeline de visión por computadora para capturar muestras, entrenar clasificado
 
 [Teoría histórica](docs/theory.md) · [Changelog](CHANGELOG.md)
 
-<img src="docs/images/pipeline.svg" width="920" alt="Pipeline local de detección de drones">
-
 </div>
+
+## Flujo del proyecto
+
+```mermaid
+flowchart LR
+    A[Webcam] --> B[ia-capture]
+    B -->|features.npy + labels.npy| C[ia-train]
+    C -->|model.joblib| D[ia-demo]
+    D -->|Predicción y recuadro| E[Usuario]
+```
 
 ## Descripción
 
