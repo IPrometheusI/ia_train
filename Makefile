@@ -1,11 +1,13 @@
 SHELL := /bin/bash
 
 PY ?= python
+MODULE := PYTHONPATH=src $(PY) -m
 
 DEVICE ?= 0
 SAMPLE_MS ?= 100
 OUT_PREFIX ?=
-LABELS_MAP ?= 1=neutral,2=happy,3=surprise,4=angry
+LABELS_MAP ?= 1=hay_drone,2=no_drone
+OUT_PREFIX_ARG = $(if $(strip $(OUT_PREFIX)),--out-prefix $(OUT_PREFIX),)
 
 FEATURES ?= features.npy
 LABELS ?= labels.npy
@@ -16,15 +18,15 @@ EXTRA ?=
 .PHONY: help format lint test check capture train demo
 
 define HELP
-Available targets:
-  help           Show this help.
-  format         Run black over the repo.
-  lint           Run ruff checks.
-  test           Run pytest (if tests/ exists).
-  check          Format + lint + tests.
-  capture        Run capture_data.py (configurable).
-  train          Train model (configurable).
-  demo           Run live demo (configurable).
+Comandos disponibles:
+  help       Muestra esta ayuda.
+  format     Formatea el código con Black.
+  lint       Ejecuta Ruff.
+  test       Ejecuta pytest.
+  check      Valida formato, lint y pruebas sin modificar archivos.
+  capture    Captura y etiqueta muestras desde la cámara.
+  train      Entrena y evalúa el modelo.
+  demo       Ejecuta la detección en tiempo real.
 
 Variables:
   DEVICE, SAMPLE_MS, OUT_PREFIX, LABELS_MAP
@@ -36,22 +38,24 @@ help:
 	@echo "$$HELP"
 
 format:
-	$(PY) -m black .
+	$(PY) -m black src tests
 
 lint:
-	ruff check .
+	$(PY) -m ruff check .
 
 test:
-	@if [ -d tests ]; then pytest -q; else echo "No tests/ directory"; fi
+	$(PY) -m pytest -q
 
-check: format lint test
+check:
+	$(PY) -m black --check src tests
+	$(PY) -m ruff check .
+	$(PY) -m pytest -q
 
 capture:
-	$(PY) capture_data.py --device $(DEVICE) --sample-ms $(SAMPLE_MS) --out-prefix $(OUT_PREFIX) --labels "$(LABELS_MAP)" $(EXTRA)
+	$(MODULE) ia_train.capture_data --device $(DEVICE) --sample-ms $(SAMPLE_MS) $(OUT_PREFIX_ARG) --labels "$(LABELS_MAP)" $(EXTRA)
 
 train:
-	$(PY) train_model.py --features $(FEATURES) --labels $(LABELS) --model-out $(MODEL) $(EXTRA)
+	$(MODULE) ia_train.train_model --features $(FEATURES) --labels $(LABELS) --model-out $(MODEL) $(EXTRA)
 
 demo:
-	$(PY) live_demo.py --model $(MODEL) --device $(DEVICE) --smooth $(SMOOTH) $(EXTRA)
-
+	$(MODULE) ia_train.live_demo --model $(MODEL) --device $(DEVICE) --smooth $(SMOOTH) $(EXTRA)

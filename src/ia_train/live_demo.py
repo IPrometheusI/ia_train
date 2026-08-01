@@ -11,7 +11,8 @@ import collections
 import cv2
 import joblib
 import numpy as np
-from utils.frame_features import frame_to_vec
+
+from .features.frame_features import frame_to_vec
 
 
 def main():

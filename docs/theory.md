@@ -1,5 +1,11 @@
 # Teoría del Proyecto: Captura, Entrenamiento y Demo en Tiempo Real
 
+> [!NOTE]
+> Este documento corresponde a la etapa histórica de clasificación facial y se
+> conserva como referencia conceptual. El flujo activo detecta drones mediante
+> descriptores del frame completo; consulta el [README](../README.md) para el uso
+> actual.
+
 > Guía conceptual y matemática (sin asumir conocimientos previos) sobre cómo
 > este proyecto captura datos del rostro, entrena un clasificador SVM y hace
 > predicciones en vivo.
@@ -359,4 +365,3 @@ representen bien las expresiones y (2) que el entrenamiento esté bien
 validado. Con una captura cuidadosa, un diseño de rasgos consistente y un SVM
 bien escalado, puedes lograr predicciones en vivo útiles y estables sin
 necesitar grandes cantidades de datos ni modelos complejos.
-

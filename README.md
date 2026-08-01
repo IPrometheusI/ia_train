@@ -1,243 +1,118 @@
-# 🚁 Proyecto de Detección de Dron (Local en Mac)
+<div align="center">
 
-Este proyecto implementa un flujo completo para **capturar datos de cámara** con 3 estados (hay dron / no hay dron / pausa), entrenar un modelo clásico con **scikit-learn (joblib)** y ejecutar una **demo en vivo** que muestra un **recuadro verde** sobre el dron y las **coordenadas de cámara**.
+# Detección local de drones
 
----
+Pipeline de visión por computadora para capturar muestras, entrenar clasificadores clásicos y detectar drones en tiempo real desde una cámara.
 
-## ⚙️ Requisitos de instalación
+![Python](https://img.shields.io/badge/Python-3.10%2B-3776ab?logo=python&logoColor=white)
+![OpenCV](https://img.shields.io/badge/visi%C3%B3n-OpenCV-5c3ee8?logo=opencv&logoColor=white)
+![scikit-learn](https://img.shields.io/badge/ML-scikit--learn-f7931e?logo=scikitlearn&logoColor=white)
+![Local](https://img.shields.io/badge/procesamiento-100%25%20local-2ea44f)
+![Tests](https://img.shields.io/badge/tests-5%20passed-2ea44f)
 
-### 1. Instalar Miniforge (Python para Apple Silicon)
+[Teoría histórica](docs/theory.md) · [Changelog](CHANGELOG.md)
+
+<img src="docs/images/pipeline.svg" width="920" alt="Pipeline local de detección de drones">
+
+</div>
+
+## Descripción
+
+El proyecto utiliza descriptores visuales extraídos con OpenCV y modelos de scikit-learn. Todo el procesamiento ocurre localmente: no necesita APIs, servicios en la nube ni conexión a Internet.
+
+El flujo tiene tres etapas:
+
+1. `ia-capture` captura frames y guarda características con sus etiquetas.
+2. `ia-train` entrena y evalúa un modelo SVM, Random Forest o Ensemble.
+3. `ia-demo` realiza inferencia en vivo, suaviza las predicciones y localiza el objeto en movimiento más grande.
+
+## Instalación
+
+En macOS con Apple Silicon se recomienda Miniforge, aunque el paquete funciona en cualquier entorno compatible con Python y OpenCV:
+
 ```bash
 brew install --cask miniforge
+conda create -n dronedet python=3.11 -y
+conda activate dronedet
+python -m pip install -e ".[dev]"
 ```
 
-### 2. Crear y activar un entorno
+La instalación crea los comandos `ia-capture`, `ia-train` e `ia-demo`.
+
+## Uso
+
+### 1. Capturar muestras
+
 ```bash
-conda create -n expface python=3.11 -y
-conda activate expface
+ia-capture --device 0 --sample-ms 100 --feature-set extended
 ```
 
-⚠️ Si `conda activate` no funciona:
-- Ejecuta `conda init zsh`
-- Reinicia la terminal o corre `exec zsh`
-- Vuelve a intentar `conda activate expface`
+Durante la captura:
 
-### 3. Instalar dependencias
+| Tecla | Acción |
+|:---:|---|
+| `1` | Etiquetar como `hay_drone` |
+| `2` | Etiquetar como `no_drone` |
+| `0` | Pausar el muestreo |
+| `Q` | Finalizar y guardar |
+
+### 2. Entrenar
+
 ```bash
-pip install opencv-python mediapipe numpy scikit-learn matplotlib joblib
+ia-train --model svm --class-weight balanced --log-run
 ```
 
----
+Modelos disponibles:
 
-## 📂 Estructura del proyecto
+| Opción | Modelo |
+|:---:|---|
+| `svm` | SVM con kernel RBF |
+| `rf` | Random Forest |
+| `ensemble` | Votación suave SVM + Random Forest |
 
-```
-ia_train/
-│── capture_data.py   # Captura frames etiquetados (hay_drone/no_drone)
-│── train_model.py    # Entrena un clasificador SVM (joblib)
-│── live_demo.py      # Demo en vivo con recuadro y coordenadas
-│── utils/
-│   ├── frame_features.py  # Vectorización robusta (HOG + HSV + Hu + ORB + edges + LBP + Gabor)
-│   └── face_features.py   # (Legado) utilidades de landmarks
-│── features.npy      # (Se genera) Datos de features
-│── labels.npy        # (Se genera) Etiquetas de emociones
-│── model.joblib      # (Se genera) Modelo entrenado
-│── report.txt        # (Se genera) Reporte de clasificación
-│── confusion_matrix.csv  # (Se genera) Matriz de confusión
-│── metadata.json     # (Se genera) Metadatos de la sesión de captura
-│── README.md         # Manual y documentación
-```
+Las opciones `--grid`, `--pca` y `--power-tx` permiten explorar hiperparámetros y transformaciones adicionales.
 
----
+### 3. Ejecutar la demo
 
-## 🎥 1. Capturar tus datos (3 estados)
-
-Ejecuta:
 ```bash
-python capture_data.py
-# Opcional: parámetros
-# --device 0            # Cámara
-# --sample-ms 100       # Intervalo de muestreo (ms)
-# --out-prefix sesion1  # Prefijo de archivos generados
-# --labels "1=hay_drone,2=no_drone"  # Mapa de teclas
-# --feature-set extended|basic        # Conjunto de features (extended = por defecto, más robusto)
+ia-demo --model model.joblib --device 0 --smooth 7 --feature-set extended
 ```
 
-### Instrucciones
-- La cámara se abrirá y podrás etiquetar el estado:
-  - `1`: hay_drone  
-  - `2`: no_drone  
-  - `0`: pausa (no está capturando datos)  
-- Mientras una etiqueta está activa (1 o 2), se guardan muestras automáticamente cada `--sample-ms`.
-- Presiona `q` para salir y guardar los datos.
+La demo muestra la clase estimada, su confianza cuando está disponible y un recuadro aproximado alrededor del objeto en movimiento. El `feature-set` debe coincidir con el utilizado al capturar los datos.
 
-📌 Archivos generados:
-- `features.npy`/`labels.npy` (o con prefijo `sesion1_...`)
-- `metadata.json`: mapa de etiquetas, conteo por clase, rutas
+## Características visuales
 
----
+- `basic`: HOG, histogramas HSV, momentos de Hu, estadísticas ORB, densidad de bordes y medida de enfoque.
+- `extended`: agrega LBP, respuestas Gabor y estadísticas geométricas del contorno principal.
 
-## 🧠 2. Entrenar el modelo (joblib)
+## Archivos generados
 
-Ejecuta:
+| Archivo | Contenido |
+|---|---|
+| `features.npy` / `labels.npy` | Dataset numérico y etiquetas |
+| `metadata.json` | Configuración y conteo de la captura |
+| `model.joblib` | Pipeline entrenado |
+| `report.txt` | Métricas de clasificación |
+| `confusion_matrix.csv` | Matriz de confusión |
+| `logs/training_*` | Bitácora opcional de entrenamiento |
+
+Estos artefactos están excluidos de Git porque pueden contener información privada o ser regenerables.
+
+## Desarrollo
+
+Los atajos equivalentes están disponibles mediante Make:
+
 ```bash
-python train_model.py
-# Opcional: parámetros
-# --features features.npy --labels labels.npy
-# --model-out model.joblib --test-size 0.25 --seed 42
-# --class-weight balanced|none
-# --model svm|rf|ensemble            # Modelo (SVM, RandomForest o Ensemble SVM+RF)
-# --grid                             # Búsqueda pequeña de hiperparámetros
-# --pca 256                          # PCA para reducir dimensión
-# --power-tx                         # PowerTransformer (Yeo-Johnson) para estabilizar varianzas
-# --log-run                          # Guarda bitácora en ./logs/ con configuración y métricas
+make capture
+make train EXTRA="--model ensemble --power-tx"
+make demo SMOOTH=9
+make check
 ```
 
-### ¿Qué hace?
-- Carga los datos de `features.npy` y `labels.npy`
-- Divide en entrenamiento y prueba
-- Entrena un modelo seleccionable (SVM / RandomForest / Ensemble) en un pipeline con normalización, PowerTransformer opcional y PCA opcional.
-- Muestra:
-  - Matriz de confusión
-  - Reporte de clasificación (precisión, recall, F1)
-- `class_weight='balanced'` por defecto para manejar desbalance.
-- Guarda el modelo en `model.joblib` y además:
-  - `report.txt` (reporte de clasificación)
-  - `confusion_matrix.csv` (matriz de confusión)
-  - Si activas `--log-run`, también se guarda `logs/training_YYYYMMDD_HHMMSS.{md,json}` con parámetros, git commit y métricas
+`make check` valida formato con Black, ejecuta Ruff y corre las pruebas con pytest. La suite actual contiene **5 pruebas**.
 
-📌 Archivo generado:
-- `model.joblib`
+La rama `GPU` conserva un flujo alternativo basado en una CNN y Metal Performance Shaders; puedes consultarla con `git switch GPU`.
 
----
+## Privacidad
 
-## 🚀 3. Demo en vivo con recuadro y coordenadas
-
-Ejecuta:
-```bash
-python live_demo.py
-# Opcional: parámetros
-# --model model.joblib --device 0 --smooth 7
-# --feature-set extended|basic
-```
-
-### ¿Qué hace?
-- Carga el modelo entrenado (`model.joblib`)
-- Usa la webcam en tiempo real
-- Predice si hay dron o no en cada frame
-- Muestra etiqueta y (si disponible) probabilidad top‑1
-- Si detecta dron, dibuja un recuadro verde alrededor del objeto en movimiento más grande y muestra:
-  - Resolución de la cámara (ancho x alto)
-  - Centro del recuadro (x, y)
-- Suavizado por voto mayoritario configurable con `--smooth`
-
-📌 Salida:
-- Ventana con video + texto de la emoción detectada
-
----
-
-## 📊 Flujo del proyecto
-
-```mermaid
-flowchart LR
-    A[Webcam] --> B[capture_data.py]
-    B --> |features.npy + labels.npy| C[train_model.py]
-    C --> |model.joblib| D[live_demo.py]
-    D --> |Predicción y recuadro| E[Usuario]
-```
-
----
-
-## 🔮 Mejoras futuras
-
-- Agregar más clases (p. ej., tipos de dron) y negativos duros.
-- Entrenar con datasets públicos o videos etiquetados propios.
-- Usar PyTorch con **MPS (Metal Performance Shaders)** para aprovechar la GPU cuando el dataset sea suficientemente grande (por ahora, los descriptores clásicos son más eficientes con pocos datos).
-- Crear un **GUI interactivo** para capturar y etiquetar datos.
-
-### Rama GPU (CNN con MPS)
-
-En la rama `GPU` hay un flujo alternativo con una CNN pequeña en PyTorch que usa MPS (GPU de Apple) si está disponible.
-
-- Cambia a la rama: `git checkout GPU`
-- Captura dataset de imágenes por clase: `python capture_data.py --save-frames --dataset-dir dataset`
-- Entrena: `python train_cnn.py --dataset dataset --epochs 10 --out cnn_model.pt`
-- Demo: `python live_demo_cnn.py --model cnn_model.pt --meta cnn_model_meta.json`
-
-Nota: `--save-frames`, `train_cnn.py` y `live_demo_cnn.py` están solo en la rama `GPU`.
-
----
-
-## 📌 Créditos
-Proyecto educativo para aprender conceptos básicos de:
-- **Visión por computadora** con [MediaPipe](https://developers.google.com/mediapipe)
-- **Aprendizaje automático** con [Scikit-learn](https://scikit-learn.org)
-- **Procesamiento en tiempo real** con [OpenCV](https://opencv.org)
-
----
-
-## 🧹 Notas de desarrollo
-
-- Formato y lint opcional:
-  - `pip install black ruff pytest`
-  - `black . && ruff check .`
-  - Pruebas: `pytest -q` (si se agregan tests en `tests/`)
-- Evita commitear artefactos generados (`*.npy`, `*.joblib`, reportes). Ya están en `.gitignore`.
-
-### 📦 CI/CD en GitLab (sugerido)
-
-Puedes añadir un pipeline mínimo para lint + tests y publicar artefactos de reportes:
-
-1) Crea un archivo `.gitlab-ci.yml` en la raíz del repo con:
-
-```yaml
-stages: [check, test]
-
-image: python:3.11-slim
-
-# Usa OpenCV "headless" y fija versiones para reproducibilidad
-before_script:
-  - pip install --no-cache-dir \
-      black==25.1.0 \
-      ruff==0.13.0 \
-      pytest==8.4.2 \
-      opencv-python-headless==4.12.0.88 \
-      numpy==2.2.6 \
-      scikit-learn==1.7.2 \
-      joblib==1.5.2 \
-      scipy==1.16.2 \
-      threadpoolctl==3.6.0
-
-check: 
-  stage: check
-  script:
-    - black --check .
-    - ruff check .
-
-tests:
-  stage: test
-  script:
-    - pytest -q
-  artifacts:
-    when: always
-    paths:
-      - report.txt
-      - confusion_matrix.csv
-      - logs/
-    expire_in: 7 days
-```
-
-2) Versionado/bitácora:
-- Usa `--log-run` al entrenar para generar entradas en `logs/` (se adjuntan como artifact).
-- Mantén un `CHANGELOG.md` con entradas tipo `detect: mejora features (LBP+Gabor)`.
-
-### 🛠️ Atajos con Makefile
-
-Si tienes `make` disponible, puedes usar los siguientes atajos:
-
-- `make format` — Formatea con Black
-- `make lint` — Lint con Ruff
-- `make check` — Formato + Lint + Tests
-- `make capture OUT_PREFIX=sesion1 SAMPLE_MS=80` — Captura con parámetros
-- `make train EXTRA=--grid` — Entrena (ejecuta GridSearch si añades `EXTRA=--grid`)
-- `make demo SMOOTH=9` — Demo con ventana de suavizado personalizada
+La cámara y los datos permanecen en el equipo. No subas imágenes personales, datasets, modelos ni bitácoras de entrenamiento al repositorio.

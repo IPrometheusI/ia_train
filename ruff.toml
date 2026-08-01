@@ -1,6 +1,0 @@
-[lint]
-select = ["E", "F"]
-ignore = []
-
-[lint.per-file-ignores]
-"tests/*" = ["E402"]

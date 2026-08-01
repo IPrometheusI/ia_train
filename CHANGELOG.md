@@ -1,7 +1,9 @@
 # Changelog
 
 ## [Unreleased]
-- docs: instrucción de CI para GitLab + artifacts de reportes
+- chore: organización como paquete Python bajo `src/ia_train`
+- chore: eliminación de la configuración CI/CD de GitLab
+- docs: README renovado y teoría movida a `docs/`
 - chore: bitácora de entrenamientos en `logs/` (`--log-run`)
 - feat: nuevo set de features `extended` (LBP + Gabor + shape stats)
 - feat: opciones de modelo `--model svm|rf|ensemble` y `--power-tx`

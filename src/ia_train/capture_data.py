@@ -15,7 +15,8 @@ from collections import Counter
 
 import cv2
 import numpy as np
-from utils.frame_features import frame_to_vec
+
+from .features.frame_features import frame_to_vec
 
 
 def parse_label_map(spec: str) -> dict:

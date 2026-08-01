@@ -1,13 +1,6 @@
-import os
-import sys
 import numpy as np
 
-# Ensure repo root is on path for imports
-ROOT = os.path.dirname(os.path.dirname(__file__))
-if ROOT not in sys.path:
-    sys.path.insert(0, ROOT)
-
-from utils.face_features import landmarks_to_vec
+from ia_train.features.face_features import landmarks_to_vec
 
 
 class FakePoint:

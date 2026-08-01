@@ -258,7 +258,7 @@ def main():
             for row in cm:
                 mfh.write("" + ", ".join(str(int(x)) for x in row) + "\n")
             mfh.write("\n## Reporte\n\n")
-            mfh.write("```\n" + report + "\n`````\n")
+            mfh.write("```\n" + report + "\n```\n")
         print(f"Bitácora guardada en {mpath} y {jpath}")
 
 
