@@ -106,7 +106,9 @@ def main():
     model = SmallCNN(n_classes).to(device)
 
     # Class weights to mitigate imbalance
-    y_train = [full.targets[i] for i, _ in train_set.indices]
+    # NOTE: train_set.indices is a list of integer indices from the original dataset.
+    # Do not attempt to unpack (i, _) here.
+    y_train = [full.targets[i] for i in train_set.indices]
     counts = Counter(y_train)
     weights = torch.tensor(
         [1.0 / counts[c] for c in range(n_classes)], dtype=torch.float32, device=device
